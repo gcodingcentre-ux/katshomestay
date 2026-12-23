@@ -151,6 +151,7 @@
       updateGuestOptions();
     });
   });
+  roomSelect?.addEventListener('change', updateGuestOptions);
   updateGuestOptions();
 
   // Arrival location tabs update their description without leaving the page.
@@ -302,6 +303,15 @@
   // Two-step booking: first check dates in Supabase, then collect guest details and save the request.
   const form = $('#book'), msg = $('#msg');
   if (!form || !msg) return;
+
+  // Keep the sticky mobile booking shortcut out of the actual booking form.
+  const mobileBook = $('.mobile-book');
+  if (mobileBook && 'IntersectionObserver' in window) {
+    const bookingVisibility = new IntersectionObserver((entries) => {
+      document.body.classList.toggle('booking-form-in-view', entries.some((entry) => entry.isIntersecting));
+    }, { threshold: 0.08 });
+    bookingVisibility.observe(form);
+  }
 
   const checkInField = form.elements.namedItem('in');
   const checkOutField = form.elements.namedItem('out');
