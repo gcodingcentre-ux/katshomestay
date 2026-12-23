@@ -23,13 +23,50 @@
     });
   }
 
-  // A branded booking orb follows the pointer across the home hero on desktop.
+  // The hero photo carousel advances automatically and remains fully keyboard controllable.
   const hero = $('.home-hero'), heroCursor = $('#heroBookCursor');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (hero && heroCursor && finePointer && !reducedMotion) {
+  if (hero) {
+    const slides = [...hero.querySelectorAll('[data-hero-slide]')];
+    const dots = [...hero.querySelectorAll('[data-hero-to]')];
+    const previous = $('[data-hero-prev]', hero), next = $('[data-hero-next]', hero);
+    let activeSlide = 0, carouselTimer;
+    const showSlide = (index) => {
+      activeSlide = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('is-active', i === activeSlide);
+        slide.setAttribute('aria-hidden', String(i !== activeSlide));
+      });
+      dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === activeSlide)));
+    };
+    const stopCarousel = () => { clearInterval(carouselTimer); carouselTimer = undefined; };
+    const startCarousel = () => {
+      stopCarousel();
+      if (slides.length > 1 && !reducedMotion && !document.hidden) carouselTimer = setInterval(() => showSlide(activeSlide + 1), 6500);
+    };
+    previous?.addEventListener('click', () => { showSlide(activeSlide - 1); startCarousel(); });
+    next?.addEventListener('click', () => { showSlide(activeSlide + 1); startCarousel(); });
+    dots.forEach((dot) => dot.addEventListener('click', () => { showSlide(Number(dot.dataset.heroTo)); startCarousel(); }));
+    hero.addEventListener('pointerenter', stopCarousel);
+    hero.addEventListener('pointerleave', startCarousel);
+    hero.addEventListener('focusin', stopCarousel);
+    hero.addEventListener('focusout', (event) => { if (!hero.contains(event.relatedTarget)) startCarousel(); });
+    document.addEventListener('visibilitychange', () => document.hidden ? stopCarousel() : startCarousel());
+    let touchStartX = 0;
+    hero.addEventListener('touchstart', (event) => { touchStartX = event.changedTouches[0]?.clientX || 0; }, { passive: true });
+    hero.addEventListener('touchend', (event) => {
+      const distance = (event.changedTouches[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(distance) > 55 && slides.length > 1) { showSlide(activeSlide + (distance < 0 ? 1 : -1)); startCarousel(); }
+    }, { passive: true });
+    startCarousel();
+  }
+
+  // A branded booking orb follows the pointer across the home hero on desktop.
+  if (hero && heroCursor && finePointer) {
     hero.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse' || event.target.closest('a, button')) {
+      const target = event.target;
+      if (event.pointerType !== 'mouse' || (target instanceof Element && target.closest('a, button'))) {
         heroCursor.classList.remove('visible');
         return;
       }

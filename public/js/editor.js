@@ -15,7 +15,7 @@ const SECTIONS = {
   site: ['Site basics', [['name', 'Site name (header and footer)'], ['logo', 'Logo', 'img'], ['tabTitle', 'Browser tab title'], ['description', 'Search engine description', 'area']]],
   contact: ['WhatsApp, Facebook and Instagram', [['whatsapp', 'WhatsApp number with country code (10 digits are saved as +91)'], ['whatsappGreeting', 'Message the WhatsApp button starts with', 'area'], ['facebook', 'Facebook page link'], ['instagram', 'Instagram link']]],
   menu: ['Navigation', [['home', 'Home link'], ['about', 'About link'], ['rooms', 'Rooms link'], ['gallery', 'Gallery link'], ['experiences', 'Experiences link'], ['reach', 'Getting here link'], ['menuButton', 'Mobile menu button'], ['bookButton', 'Booking button']]],
-  hero: ['Top banner', [['image', 'Background photo', 'img'], ['alt', 'Photo description'], ['tag', 'Small tag'], ['heading', 'Heading', 'area'], ['text', 'Text', 'area'], ['button', 'Button'], ['scrollLabel', 'Scroll hint']]],
+  hero: ['Top banner', [['image', 'Primary hero photo (kept as the first slide)', 'img'], ['alt', 'Primary photo description'], ['tag', 'Small tag'], ['heading', 'Heading', 'area'], ['text', 'Text', 'area'], ['button', 'Button'], ['scrollLabel', 'Scroll hint']]],
   form: ['Booking experience', [['heading', 'Booking heading'], ['intro', 'Booking introduction', 'area'], ['stepStay', 'First step heading'], ['stepGuest', 'Guest details step heading'], ['nameLabel', 'Name label'], ['nameHint', 'Name hint'], ['phoneLabel', 'Phone label'], ['phoneHint', 'Phone hint'], ['roomLabel', 'Room label'], ['checkInLabel', 'Check-in label'], ['checkOutLabel', 'Check-out label'], ['guestsLabel', 'Guests label'], ['capacityPrefix', 'Room capacity prefix'], ['capacitySuffix', 'Room capacity suffix'], ['button', 'Availability button'], ['sendButton', 'WhatsApp button']]],
   messages: ['Booking messages', [['checking', 'While checking dates'], ['available', 'Room is free'], ['unavailable', 'Room is booked'], ['sending', 'While sending'], ['thanksBefore', 'Thank-you, before the reference'], ['thanksAfter', 'Thank-you, after the reference'], ['whatsappLink', 'WhatsApp link text']]],
   about: ['About', [['heading', 'Heading'], ['text', 'Text', 'area'], ['button', 'Button'], ['image', 'Photo', 'img'], ['alt', 'Photo description'], ['badge', 'Round badge symbol']]],
@@ -29,6 +29,7 @@ const SECTIONS = {
   feedback: ['Guest feedback panel', [['heading', 'Panel heading'], ['intro', 'Panel introduction', 'area'], ['formHeading', 'Form heading'], ['nameLabel', 'Name field label'], ['experienceLabel', 'Experience field label'], ['submitButton', 'Submit button'], ['successMessage', 'After-submit message', 'area'], ['emptyMessage', 'Message when there are no approved reviews', 'area']]],
 };
 const LISTS = {
+  hero: { add: 'Add hero slide', field: 'slides', preset: 'hero', blank: { src: '', alt: '' }, fields: [['src', 'Slide photo', 'img'], ['alt', 'Photo description', 'text']] },
   gallery: { add: 'Add photo', blank: { src: '', alt: '', wide: false }, fields: [['src', 'Photo', 'img'], ['alt', 'Photo description', 'text'], ['wide', 'Full width', 'check']] },
   day: { add: 'Add step', blank: { title: '', text: '' }, fields: [['title', 'Time of day', 'text'], ['text', 'What happens', 'area']] },
   reach: { add: 'Add arrival point', blank: { label: '', info: '' }, fields: [['label', 'Button', 'text'], ['info', 'Directions', 'area']] },
@@ -83,7 +84,7 @@ function renderList(spec, items, holder) {
   const redraw = () => { dirty = true; renderList(spec, items, holder); };
   const btn = (text, fn, disabled) => el('button', { type: 'button', className: 'ghost', textContent: text, disabled: !!disabled, onclick: fn });
   holder.replaceChildren(...items.map((item, i) => el('fieldset', {},
-    ...spec.fields.map(([k, label, kind]) => control(label, item[k], kind, (v) => (item[k] = v), { preset: spec.keep ? 'room' : 'gallery' })),
+    ...spec.fields.map(([k, label, kind]) => control(label, item[k], kind, (v) => (item[k] = v), { preset: spec.preset || (spec.keep ? 'room' : 'gallery') })),
     el('div', { className: 'bar' },
       btn('Move up', () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; redraw(); }, i === 0),
       btn('Move down', () => { [items[i + 1], items[i]] = [items[i], items[i + 1]]; redraw(); }, i === items.length - 1),
@@ -96,7 +97,7 @@ function render() {
   const sections = Object.entries(SECTIONS).map(([key, [title, fields]]) => group(title,
     ...fields.map(([k, label, kind = 'text']) => control(label, content[key][k], kind, (v) => (content[key][k] = v),
       { preset: k === 'logo' ? 'logo' : key === 'hero' ? 'hero' : 'gallery' })),
-    ...(LISTS[key] ? [list(LISTS[key], content[key].items)] : [])));
+    ...(LISTS[key] ? [list(LISTS[key], content[key][LISTS[key].field || 'items'] || [])] : [])));
   sections.splice(2, 0, group('Rooms', list(ROOMS, rooms)));
   $('#edForm').replaceChildren(...sections);
 }
