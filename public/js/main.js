@@ -138,12 +138,20 @@
   // Room cards take guests straight to the booking planner with that room selected.
   const roomSelect = $('select[name="room"]');
   const guestSelect = $('select[name="guests"]');
+  const roomCapacityNote = $('#roomCapacity');
   const updateGuestOptions = () => {
     if (!roomSelect || !guestSelect) return;
     const option = roomSelect.selectedOptions[0];
-    const max = Math.max(1, Number(option?.dataset.capacity) || 1);
-    [...guestSelect.options].forEach((item) => { item.disabled = Number(item.value) > max; });
-    if (Number(guestSelect.value) > max) guestSelect.value = String(max);
+    const max = Math.min(20, Math.max(1, Number(option?.dataset.capacity) || 1));
+    const selected = Math.max(1, Number(guestSelect.value) || 1);
+    guestSelect.replaceChildren(...Array.from({ length: max }, (_, i) => {
+      const guestOption = document.createElement('option');
+      guestOption.value = String(i + 1);
+      guestOption.textContent = String(i + 1);
+      return guestOption;
+    }));
+    guestSelect.value = String(Math.min(selected, max));
+    if (roomCapacityNote) roomCapacityNote.textContent = `This room sleeps up to ${max} guest${max === 1 ? '' : 's'}.`;
   };
   document.querySelectorAll('[data-room]').forEach((link) => {
     link.addEventListener('click', () => {
