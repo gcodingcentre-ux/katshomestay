@@ -1,3 +1,4 @@
+import { db } from '../../lib/supabase.js';
 import { allow, json, serverError } from '../../lib/http.js';
 import { signSession, getAdminCreds } from '../../lib/session.js';
 import { clientKey, takeAttempt, clearAttempts } from '../../lib/ratelimit.js';
@@ -10,11 +11,26 @@ function safeEq(a, b) {
   return timingSafeEqual(aa, bb);
 }
 
+// Vercel throws when the body is not valid JSON, so read it inside a try block.
+function readBody(req) {
+  try {
+    const b = req.body ?? {};
+    return typeof b === 'object' && b !== null ? b : null;
+  } catch {
+    return null;
+  }
+}
+
 // The only login: ADMIN_USERNAME and ADMIN_PASSWORD from the Vercel environment variables.
 export default async function handler(req, res) {
   if (!allow(req, res, ['POST'])) return;
   try {
-    const { username, password } = req.body ?? {};
+    const body = readBody(req);
+    if (!body) {
+      console.warn('admin login: body was not JSON', req.headers['content-type'], req.headers['content-length']);
+      return json(res, 400, { error: 'Enter your username and password.' });
+    }
+    const { username, password } = body;
     if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
       return json(res, 400, { error: 'Enter your username and password.' });
     }
