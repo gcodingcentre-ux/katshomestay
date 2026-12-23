@@ -42,10 +42,3 @@ insert into public.rooms (slug, name, description, capacity, image_url, sort_ord
  ('family-suite','Family Suite','Space for four, with a sitting corner for long evenings.',4,'/images/room-family-suite.jpg',3)
 on conflict (slug) do nothing;
 
--- Contact buttons (WhatsApp number, Facebook and Instagram links), edited in /admin.
-create table if not exists public.settings (
-  key text primary key,
-  value text not null default '',
-  updated_at timestamptz not null default now()
-);
-alter table public.settings enable row level security;

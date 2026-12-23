@@ -3,23 +3,10 @@
 Static website (`public/`) + Vercel serverless API (`api/`) + Supabase (Postgres).
 
 ```
-kat-homestays/
-├── public/                 Website, served as-is
-│   ├── index.html
-│   ├── admin.html          Booking manager (/admin)
-│   ├── css/styles.css
-│   ├── js/main.js
-│   └── images/
-├── api/                    Serverless functions
-│   ├── rooms.js            GET   /api/rooms
-│   ├── availability.js     GET   /api/availability?room=&check_in=&check_out=
-│   ├── bookings.js         POST  /api/bookings
-│   └── admin/
-│       ├── login.js        POST  /api/admin/login   (username/password -> session)
-│       └── bookings.js     GET/PATCH /api/admin/bookings  (needs admin session)
-├── lib/                    Shared code (Supabase client, validation, auth)
-├── supabase/schema.sql     Tables, double-booking guard, seed rooms
-├── vercel.json  package.json  .env.example  .gitignore
+public/    admin.html, css, js, default photos
+api/       page.js (home page), bookings.js, availability.js, go.js, admin/
+lib/       default content, page template, storage, auth
+supabase/  schema.sql
 ```
 
 ## 1. Supabase
@@ -39,7 +26,7 @@ git push -u origin main
 ## 3. Vercel
 1. **Add New > Project**, import the GitHub repo. Framework preset: **Other** (no build command).
 2. Add these **Environment Variables** (see `.env.example`):
-   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_NUMBER`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`
+   `ADMIN_USERNAME`, `ADMIN_PASSWORD` (at least 8 characters), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 3. Deploy. Every push to `main` redeploys.
 
 ## Local development
@@ -50,27 +37,11 @@ npx vercel dev            # http://localhost:3000
 ```
 
 ## Daily use
-- Guests submit the booking bar. The request is saved as **pending**, and the guest gets a WhatsApp link with their reference.
-- Open `/admin` and sign in with the admin username/password you set in Vercel (or stored in Supabase). Then **Confirm** or **Cancel** bookings. Cancelled dates become free again.
-- Edit the website in `/admin` > **Website content** (see below).
-- Room capacity, adding rooms and hiding rooms are still done in Supabase **Table Editor > rooms**.
+Sign in at `/admin` with your admin ID and password.
+- **Bookings**: confirm or cancel requests. Cancelled dates become free again.
+- **Website content**: edit all text, photos, rooms, gallery, contact details, the WhatsApp number and the Facebook and Instagram links. **Preview**, then **Save changes**. No redeploy, GitHub token or SQL is needed.
 
-## Contact buttons
-The site has a WhatsApp button (bottom right) and Facebook and Instagram icons (right middle).
-
-1. Once, in the Supabase **SQL Editor**, run `supabase/schema.sql` again (safe to re-run; it adds the `settings` table).
-2. In `/admin` > **Contact buttons**, enter the WhatsApp number and the two links, then **Save**. No redeploy is needed.
-
-The buttons go through `/api/go`. Until a value is saved, that button leads to the "Getting here" section. `WHATSAPP_NUMBER` in Vercel is now only a fallback for a blank number.
-
-## Website content editor
-1. On GitHub: **Settings > Developer settings > Fine-grained tokens**. Give access to this repository only, with **Contents: Read and write**.
-2. In `/admin` > **Website content**, enter `owner/repository`, the branch and the token.
-3. Edit, **Preview**, then **Publish changes**. This commits `public/index.html` and new photos; Vercel redeploys.
-
-- Uploaded photos are resized and converted to WebP in the browser (JPEG/PNG where the browser cannot make WebP).
-- Room text, price and photo entered here override the database values on the website only.
-- The editor commits to the repository, so run `git pull` before changing code locally.
+Saved content and uploaded photos are kept in a public Supabase Storage bucket named `site`, created automatically on the first save. The last 20 saved versions are kept. Rooms are stored in the `rooms` table.
 
 ## Login protection
 - After 5 failed sign-ins from one address, login is blocked for 15 minutes. This count is per server instance.
@@ -78,6 +49,5 @@ The buttons go through `/api/go`. Until a value is saved, that button leads to t
 - Set `ADMIN_SESSION_SECRET` to a long random string (for example `openssl rand -hex 32`) and redeploy. Changing it signs everyone out.
 
 ## Notes
-- Each room is a single unit. Pending and confirmed bookings block dates, and the database rejects overlaps even if two guests submit at once.
-- Row Level Security is on with no public policies, so the database is only reachable through these API functions.
-- Admin login accepts credentials from Vercel env vars (`ADMIN_USERNAME`/`ADMIN_PASSWORD`) or, if those are not set, from a Supabase admin table (e.g. `admins` / `admin_users` with username + password columns).
+- Each room is a single unit. Pending and confirmed bookings block dates, and the database rejects overlaps.
+- Row Level Security is on with no public policies, so the tables are only reachable through these API functions.
