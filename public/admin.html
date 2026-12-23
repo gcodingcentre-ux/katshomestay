@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Bookings | Kat Homestays</title><link rel="icon" href="/images/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{font:400 .95rem/1.6 Poppins,sans-serif;margin:0;background:#f8f8f1;color:#1e3a1c}header{background:#294e2c;color:#fff;padding:1rem 5%;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+main{width:min(1100px,92%);margin:1.5rem auto}input,select,button{font:inherit;padding:.5rem .9rem;border-radius:99px;border:1px solid #294e2c}
+button{background:#47752f;color:#fff;border:0;cursor:pointer}button.x{background:#a33a1f}button.ghost{background:transparent;color:#294e2c}
+.bar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}.card{background:#fff;border-radius:14px;padding:1.2rem 1.2rem;max-width:420px;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.card h2{margin:.1rem 0 .8rem;font-size:1.1rem}.field{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.8rem}.field label{font-size:.85rem;font-weight:600}
+.wrapt{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid #e3ead8;white-space:nowrap}
+.pending{color:#b36b00}.confirmed{color:#2f7a2f}.cancelled{color:#a33a1f}#err{color:#a33a1f;min-height:1.2em}#loginErr{color:#a33a1f;min-height:1.2em;margin:.4rem 0 0}
+.muted{color:#5a6a58;font-size:.85rem}.hidden{display:none !important}
+.tabs [aria-pressed=false]{background:transparent;color:#294e2c;border:1px solid #294e2c}
+#editor input:not([type=file]):not([type=checkbox]),#editor textarea{font:inherit;padding:.5rem .8rem;border:1px solid #a9c288;border-radius:10px;width:100%;box-sizing:border-box}
+#editor input[type=file]{border:0;padding:0;border-radius:0;max-width:100%}#editor input[type=checkbox]{align-self:flex-start}
+details{background:#fff;border-radius:12px;padding:.8rem 1rem;margin-bottom:.6rem}summary{font-weight:600;cursor:pointer}details>:not(summary){margin-top:.8rem}
+fieldset{border:1px solid #e3ead8;border-radius:10px;margin:0 0 .8rem;min-width:0}.thumb{max-width:220px;max-height:140px;object-fit:contain;align-self:flex-start;background:#e3ead8;border-radius:8px}
+.actions{position:sticky;bottom:0;background:#f8f8f1;padding:.8rem 0;border-top:1px solid #e3ead8}button:disabled{opacity:.45;cursor:default}
+#edMsg.bad{color:#a33a1f}#edFrame{width:100%;height:75vh;border:1px solid #a9c288;border-radius:12px;background:#fff}
+</style></head><body>
+<header><strong>Kat Homestays: admin</strong><button id="logout" class="ghost hidden" type="button" style="color:#fff;border-color:#fff">Log out</button></header>
+<main>
+  <section id="loginPanel" class="card">
+    <h2>Admin sign in</h2>
+    <div class="field"><label for="username">Username</label><input id="username" autocomplete="username" placeholder="Admin username"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+    <button id="loginBtn" type="button">Sign in</button>
+    <p id="loginErr" role="alert"></p>
+    <p class="muted">Use the admin username/password you configured on Vercel/Supabase.</p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="bar tabs">
+      <button type="button" data-view="bookings" aria-pressed="true">Bookings</button>
+      <button type="button" data-view="content" aria-pressed="false">Website content</button>
+      <button type="button" data-view="contact" aria-pressed="false">Contact buttons</button>
+    </div>
+    <div id="bookingsView">
+    <div class="bar">
+      <select id="status" aria-label="Filter"><option value="">All</option><option>pending</option><option>confirmed</option><option>cancelled</option></select>
+      <button id="load" type="button">Refresh</button>
+      <span id="who" class="muted"></span>
+    </div>
+    <p id="err" role="alert"></p>
+    <div class="wrapt"><table><thead><tr><th>Ref</th><th>Guest</th><th>Phone</th><th>Room</th><th>Stay</th><th>Guests</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+    <div id="contactView" class="hidden">
+      <form id="contactForm" class="card">
+        <h2>Contact buttons</h2>
+        <div class="field"><label for="waNumber">WhatsApp number</label><input id="waNumber" name="whatsapp_number" type="tel" placeholder="+91 98300 12345"><span class="muted">Include the country code. A 10-digit number is saved as +91.</span></div>
+        <div class="field"><label for="fbUrl">Facebook page link</label><input id="fbUrl" name="facebook_url" inputmode="url" placeholder="facebook.com/yourpage"></div>
+        <div class="field"><label for="igUrl">Instagram link</label><input id="igUrl" name="instagram_url" inputmode="url" placeholder="instagram.com/yourname"></div>
+        <button id="contactSave" type="submit" disabled>Save</button>
+        <p id="contactMsg" class="muted" role="status"></p>
+      </form>
+    </div>
+    <div id="editor" class="hidden">
+      <div id="ghForm" class="card">
+        <h2>Connect to GitHub</h2>
+        <p class="muted">Changes are saved to the website's GitHub repository, and Vercel republishes the site.</p>
+        <div class="field"><label for="ghRepo">Repository</label><input id="ghRepo" placeholder="owner/repository"></div>
+        <div class="field"><label for="ghBranch">Branch</label><input id="ghBranch" value="main"></div>
+        <div class="field"><label for="ghToken">Access token</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+        <button id="ghConnect" type="button">Load website content</button>
+        <p class="muted">Create a fine-grained token on GitHub (Settings, Developer settings) for this repository only, with Contents set to Read and write. It is kept in this tab until you log out or close it.</p>
+      </div>
+      <p id="edMsg" role="status"></p>
+      <div id="edWork" class="hidden">
+        <div id="edForm"></div>
+        <div class="bar actions">
+          <button id="edPublish" type="button">Publish changes</button>
+          <button id="edPreview" type="button" class="ghost">Preview</button>
+          <button id="edDiscard" type="button" class="ghost">Discard changes</button>
+        </div>
+        <iframe id="edFrame" class="hidden" title="Website preview" sandbox="allow-same-origin"></iframe>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=sessionStorage.getItem('kat_admin_token')||'';
+
+function showApp(on){$('#loginPanel').classList.toggle('hidden',on);$('#app').classList.toggle('hidden',!on);$('#logout').classList.toggle('hidden',!on);}
+function setToken(t){token=t||''; if(token) sessionStorage.setItem('kat_admin_token',token); else sessionStorage.removeItem('kat_admin_token');}
+
+async function call(url,o={}){
+  const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){ setToken(''); showApp(false); throw new Error(d.error||'Please sign in again.'); }
+  if(!r.ok) throw new Error(d.error||'Request failed');
+  return d;
+}
+
+async function load(){
+  $('#err').textContent='';
+  try{
+    const d=await call('/api/admin/bookings'+($('#status').value?'?status='+$('#status').value:''));
+    $('#rows').innerHTML=d.bookings.map(b=>`<tr><td>${esc((b.id||'').slice(0,8).toUpperCase())}</td><td>${esc(b.guest_name)}</td><td><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a></td><td>${esc(b.rooms?.name||'')}</td><td>${esc(b.check_in)} -> ${esc(b.check_out)}</td><td>${b.guests}</td><td class="${esc(b.status)}">${esc(b.status)}</td><td>${b.status!=='confirmed'?`<button data-id="${b.id}" data-s="confirmed">Confirm</button> `:''}${b.status!=='cancelled'?`<button class="x" data-id="${b.id}" data-s="cancelled">Cancel</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8">No bookings yet.</td></tr>';
+  }catch(e){ $('#err').textContent=e.message; }
+}
+
+const contact=$('#contactForm');
+const contactNote=t=>{$('#contactMsg').textContent=t;};
+function fillContact(s){ for(const i of contact.querySelectorAll('input')) i.value=s[i.name]?(i.name==='whatsapp_number'?'+'+s[i.name]:s[i.name]):''; }
+// Save stays disabled until the saved values have loaded, so a failed load cannot overwrite them with blanks.
+async function loadContact(){
+  $('#contactSave').disabled=true; contactNote('Loading...');
+  try{ fillContact((await call('/api/admin/settings')).settings); $('#contactSave').disabled=false; contactNote(''); }
+  catch(e){ contactNote(e.message); }
+}
+contact.onsubmit=async e=>{
+  e.preventDefault(); contactNote('Saving...');
+  try{
+    const d=await call('/api/admin/settings',{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(contact)))});
+    fillContact(d.settings); contactNote('Saved. The website buttons use these now.');
+  }catch(x){ contactNote(x.message); }
+};
+$('[data-view="contact"]').addEventListener('click',loadContact);
+
+async function login(){
+  $('#loginErr').textContent='';
+  const username=$('#username').value.trim(), password=$('#password').value;
+  if(!username||!password){ $('#loginErr').textContent='Enter username and password.'; return; }
+  const btn=$('#loginBtn'); btn.disabled=true; btn.textContent='Signing in...';
+  try{
+    const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||'Login failed');
+    setToken(d.token); $('#password').value=''; $('#who').textContent='Signed in as '+username; showApp(true); load();
+  }catch(e){ $('#loginErr').textContent=e.message; }
+  finally{ btn.disabled=false; btn.textContent='Sign in'; }
+}
+
+$('#loginBtn').onclick=login;
+$('#password').onkeydown=e=>{ if(e.key==='Enter') login(); };
+$('#load').onclick=load; $('#status').onchange=load;
+$('#logout').onclick=()=>{ setToken(''); $('#rows').innerHTML=''; fillContact({}); $('#contactSave').disabled=true; showApp(false); };
+$('#rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await call('/api/admin/bookings',{method:'PATCH',body:JSON.stringify({id:b.dataset.id,status:b.dataset.s})});load()}catch(x){$('#err').textContent=x.message}};
+
+if(token){ showApp(true); load(); }
+</script><script src="/js/image-compress.js"></script><script src="/js/editor.js"></script></body></html>
