@@ -5,10 +5,11 @@ import { allow, json, serverError } from '../../lib/http.js';
 const STATUSES = ['pending', 'confirmed', 'cancelled'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// GET   /api/admin/bookings[?status=pending]   -> list
-// PATCH /api/admin/bookings {id, status}       -> confirm or cancel
+// GET    /api/admin/bookings[?status=pending]   -> list
+// PATCH  /api/admin/bookings {id, status}       -> confirm or cancel
+// DELETE /api/admin/bookings?id=<id>            -> remove permanently
 export default async function handler(req, res) {
-  if (!allow(req, res, ['GET', 'PATCH'])) return;
+  if (!allow(req, res, ['GET', 'PATCH', 'DELETE'])) return;
   if (!isAdmin(req)) return json(res, 401, { error: 'Not signed in.' });
   try {
     if (req.method === 'GET') {
@@ -20,8 +21,16 @@ export default async function handler(req, res) {
       if (error) throw error;
       return json(res, 200, { bookings: data });
     }
+    if (req.method === 'DELETE') {
+      const id = req.query?.id || req.body?.id;
+      if (typeof id !== 'string' || !UUID.test(id)) return json(res, 400, { error: 'Invalid request.' });
+      const { data, error } = await db.from('bookings').delete().eq('id', id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) return json(res, 404, { error: 'Booking not found.' });
+      return json(res, 200, { deleted: true, id: data.id });
+    }
     const { id, status } = req.body ?? {};
-    if (!UUID.test(id) || !STATUSES.includes(status)) return json(res, 400, { error: 'Invalid request.' });
+    if (typeof id !== 'string' || !UUID.test(id) || !STATUSES.includes(status)) return json(res, 400, { error: 'Invalid request.' });
     const { data, error } = await db.from('bookings').update({ status }).eq('id', id).select('id, status').maybeSingle();
     if (error?.code === '23P01') return json(res, 409, { error: 'Another booking now holds those dates.' });
     if (error) throw error;

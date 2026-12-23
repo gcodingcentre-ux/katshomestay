@@ -38,7 +38,7 @@ npx vercel dev            # http://localhost:3000
 
 ## Daily use
 Sign in at `/admin` with your admin ID and password.
-- **Bookings**: confirm or cancel requests. Cancelled dates become free again.
+- **Bookings**: confirm, cancel or delete requests. Cancelled or deleted dates become free again.
 - **Guest feedback**: approve or reject submissions. Approved feedback is shown above the footer on every public page.
 - **Website content**: edit all text, photos, rooms, gallery, feedback panel labels, contact details, the WhatsApp number and the Facebook and Instagram links. Add and reorder homepage hero slides, and choose a layout style for each editorial page. **Preview**, then **Save changes**. No redeploy or GitHub token is needed.
 - **Change password**: verify the current password and set a new one from the dashboard.

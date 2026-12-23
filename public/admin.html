@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{font:400 .95rem/1.6 Poppins,sans-serif;margin:0;min-width:320px;background:#f8f8f1;color:#1e3a1c}header{background:#294e2c;color:#fff;padding:1rem 5%;display:flex;justify-content:space-between;align-items:center;gap:1rem}
 main{width:min(1100px,92%);margin:1.5rem auto}input,select,button{font:inherit;min-height:42px;padding:.5rem .9rem;border-radius:99px;border:1px solid #294e2c}
-button{background:#47752f;color:#fff;border:0;cursor:pointer}button.x{background:#a33a1f}button.ghost{background:transparent;color:#294e2c}
+button{background:#47752f;color:#fff;border:0;cursor:pointer}button.x{background:#a33a1f}button.delete{background:#6b1d12}button.ghost{background:transparent;color:#294e2c}
 .bar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}.card{background:#fff;border-radius:14px;padding:1.2rem 1.2rem;max-width:420px;box-shadow:0 6px 24px rgba(0,0,0,.06)}#loginPanel{width:min(420px,100%);margin:clamp(2rem,12vh,8rem) auto 0}
 .card h2{margin:.1rem 0 .8rem;font-size:1.1rem}.field{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.8rem}.field label{font-size:.85rem;font-weight:600}
 .wrapt{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;min-width:720px;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid #e3ead8;white-space:nowrap}
@@ -112,7 +112,7 @@ async function load(){
   $('#err').textContent='';
   try{
     const d=await call('/api/admin/bookings'+($('#status').value?'?status='+$('#status').value:''));
-    $('#rows').innerHTML=d.bookings.map(b=>`<tr><td>${esc((b.id||'').slice(0,8).toUpperCase())}</td><td>${esc(b.guest_name)}</td><td><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a></td><td>${esc(b.rooms?.name||'')}</td><td>${esc(b.check_in)} -> ${esc(b.check_out)}</td><td>${b.guests}</td><td class="${esc(b.status)}">${esc(b.status)}</td><td>${b.status!=='confirmed'?`<button data-id="${b.id}" data-s="confirmed">Confirm</button> `:''}${b.status!=='cancelled'?`<button class="x" data-id="${b.id}" data-s="cancelled">Cancel</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8">No bookings yet.</td></tr>';
+    $('#rows').innerHTML=d.bookings.map(b=>`<tr><td>${esc((b.id||'').slice(0,8).toUpperCase())}</td><td>${esc(b.guest_name)}</td><td><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a></td><td>${esc(b.rooms?.name||'')}</td><td>${esc(b.check_in)} -> ${esc(b.check_out)}</td><td>${b.guests}</td><td class="${esc(b.status)}">${esc(b.status)}</td><td>${b.status!=='confirmed'?`<button data-id="${b.id}" data-s="confirmed">Confirm</button> `:''}${b.status!=='cancelled'?`<button class="x" data-id="${b.id}" data-s="cancelled">Cancel</button> `:''}<button class="delete" data-id="${b.id}" data-delete="${esc(b.guest_name||'this booking')}">Delete</button></td></tr>`).join('')||'<tr><td colspan="8">No bookings yet.</td></tr>';
   }catch(e){ $('#err').textContent=e.message; }
 }
 
@@ -135,7 +135,7 @@ $('#password').onkeydown=e=>{ if(e.key==='Enter') login(); };
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const input=document.getElementById(button.dataset.togglePassword);const show=input.type==='password';input.type=show?'text':'password';button.setAttribute('aria-label',show?'Hide password':'Show password');button.setAttribute('aria-pressed',String(show));});
 $('#load').onclick=load; $('#status').onchange=load;
 $('#logout').onclick=()=>{ setToken(''); $('#rows').innerHTML=''; showApp(false); };
-$('#rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await call('/api/admin/bookings',{method:'PATCH',body:JSON.stringify({id:b.dataset.id,status:b.dataset.s})});load()}catch(x){$('#err').textContent=x.message}};
+$('#rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.delete!==undefined){if(!confirm(`Delete ${b.dataset.delete}'s booking request permanently? This cannot be undone.`))return;b.disabled=true;try{await call('/api/admin/bookings?id='+encodeURIComponent(b.dataset.id),{method:'DELETE'});await load()}catch(x){$('#err').textContent=x.message;b.disabled=false}return}try{await call('/api/admin/bookings',{method:'PATCH',body:JSON.stringify({id:b.dataset.id,status:b.dataset.s})});load()}catch(x){$('#err').textContent=x.message}};
 
 async function loadFeedback(){
   $('#feedbackErr').textContent='Loading feedback…';
