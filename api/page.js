@@ -2,7 +2,7 @@ import { allow, serverError } from '../lib/http.js';
 import { publicData } from '../lib/store.js';
 import { renderPage } from '../lib/render.js';
 
-const ROUTES = new Set(['/', '/rooms', '/gallery', '/experiences', '/contact']);
+const ROUTES = new Set(['/', '/about', '/rooms', '/gallery', '/experiences', '/contact']);
 
 function getRoute(req) {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -17,7 +17,7 @@ function getRoute(req) {
   return '/';
 }
 
-// GET /, /rooms, /gallery, /experiences, /contact -> the page built from saved content.
+// GET /, /about, /rooms, /gallery, /experiences, /contact -> the page built from saved content.
 export default async function handler(req, res) {
   if (!allow(req, res, ['GET', 'HEAD'])) return;
   try {

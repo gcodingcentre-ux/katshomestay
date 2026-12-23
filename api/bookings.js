@@ -33,8 +33,10 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     const reference = data.id.slice(0, 8).toUpperCase();
-    const n = await readContent().then((c) => c.contact.whatsapp).catch(() => ''); // the booking is already saved
-    const text = `Hello Kat Homestays, I am ${name}. Booking request ${reference}: ${room.name}, ${b.check_in} to ${b.check_out} (${nightsBetween(b.check_in, b.check_out)} nights), ${guests} guest(s).`;
+    const content = await readContent().catch(() => null); // the booking is already saved
+    const n = content?.contact?.whatsapp || '';
+    const greeting = content?.contact?.whatsappGreeting || `Hello ${content?.site?.name || 'Kat Homestays'}, I am ${name}.`;
+    const text = `${greeting}\nBooking request ${reference}: ${room.name}, ${b.check_in} to ${b.check_out} (${nightsBetween(b.check_in, b.check_out)} nights), ${guests} guest(s).\nPhone / WhatsApp: ${phone}`;
     json(res, 201, { reference, whatsapp_url: n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null });
   } catch (e) { serverError(res, e); }
 }

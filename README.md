@@ -1,10 +1,10 @@
 # Kat Homestays
 
-Static website (`public/`) + Vercel serverless API (`api/`) + Supabase (Postgres).
+Multi-page editorial website (`public/`) + Vercel serverless API (`api/`) + Supabase (Postgres and Storage).
 
 ```
 public/    admin.html, css, js, default photos
-api/       page.js (home page), bookings.js, availability.js, go.js, admin/
+api/       page.js (home and editorial routes), bookings.js, availability.js, go.js, admin/
 lib/       default content, page template, storage, auth
 supabase/  schema.sql
 ```
@@ -40,6 +40,8 @@ npx vercel dev            # http://localhost:3000
 Sign in at `/admin` with your admin ID and password.
 - **Bookings**: confirm or cancel requests. Cancelled dates become free again.
 - **Website content**: edit all text, photos, rooms, gallery, contact details, the WhatsApp number and the Facebook and Instagram links. **Preview**, then **Save changes**. No redeploy, GitHub token or SQL is needed.
+
+The public site has separate Home, About, Rooms, Experiences, Gallery and Getting Here pages. The stay planner checks dates first, then asks for guest details and saves the request to Supabase before offering a WhatsApp handoff. The gallery has a keyboard-friendly photo viewer. The layout uses the existing property photos and palette; it does not use video.
 
 Saved content and uploaded photos are kept in a public Supabase Storage bucket named `site`, created automatically on the first save. The last 20 saved versions are kept. Rooms are stored in the `rooms` table.
 
