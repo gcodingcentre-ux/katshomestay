@@ -6,9 +6,9 @@ import { renderPage } from '../lib/render.js';
 export default async function handler(req, res) {
   if (!allow(req, res, ['GET', 'HEAD'])) return;
   try {
-    const { content, rooms, ok } = await publicData();
+    const { content, rooms } = await publicData();
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', ok ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=50' : 'no-store');
+    res.setHeader('Cache-Control', 'no-store');
     res.status(200).end(renderPage(content, rooms));
   } catch (e) { serverError(res, e); }
 }

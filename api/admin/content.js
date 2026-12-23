@@ -45,6 +45,7 @@ async function saveRooms(rooms) {
 // POST /api/admin/content { content, rooms }  -> { html } preview, nothing is saved
 export default async function handler(req, res) {
   if (!allow(req, res, ['GET', 'PUT', 'POST'])) return;
+  res.setHeader('Cache-Control', 'no-store');
   if (!isAdmin(req)) return json(res, 401, { error: 'Not signed in.' });
   try {
     if (req.method === 'GET') return json(res, 200, { content: await readContent(), rooms: await readRooms() });

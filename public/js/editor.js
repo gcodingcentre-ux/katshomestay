@@ -113,7 +113,7 @@ async function save() {
   try {
     ({ content, rooms } = await api('/api/admin/content', 'PUT', { content, rooms }));
     dirty = false; render();
-    note('Saved. The website shows the changes within about a minute.');
+    note('Saved. Reload the website to see your changes.');
   } catch (e) { note(e.message, true); }
   finally { btn.disabled = false; busy = false; $('#edForm').inert = false; }
 }
