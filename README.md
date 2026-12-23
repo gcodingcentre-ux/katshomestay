@@ -4,7 +4,7 @@ Multi-page editorial website (`public/`) + Vercel serverless API (`api/`) + Supa
 
 ```
 public/    admin.html, css, js, default photos
-api/       page.js (home and editorial routes), bookings.js, availability.js, go.js, admin/
+api/       page.js (home and editorial routes), bookings.js, availability.js, feedback.js, chat.js, admin/
 lib/       default content, page template, storage, auth
 supabase/  schema.sql
 ```
@@ -39,11 +39,17 @@ npx vercel dev            # http://localhost:3000
 ## Daily use
 Sign in at `/admin` with your admin ID and password.
 - **Bookings**: confirm or cancel requests. Cancelled dates become free again.
-- **Website content**: edit all text, photos, rooms, gallery, contact details, the WhatsApp number and the Facebook and Instagram links. **Preview**, then **Save changes**. No redeploy, GitHub token or SQL is needed.
+- **Guest feedback**: approve or reject submissions. Approved feedback is shown above the footer on every public page.
+- **Website content**: edit all text, photos, rooms, gallery, feedback panel labels, contact details, the WhatsApp number and the Facebook and Instagram links. **Preview**, then **Save changes**. No redeploy or GitHub token is needed.
 
 The public site has separate Home, About, Rooms, Experiences, Gallery and Getting Here pages. The stay planner checks dates first, then asks for guest details and saves the request to Supabase before offering a WhatsApp handoff. The gallery has a keyboard-friendly photo viewer. The layout uses the existing property photos and palette; it does not use video.
 
 Saved content and uploaded photos are kept in a public Supabase Storage bucket named `site`, created automatically on the first save. The last 20 saved versions are kept. Rooms are stored in the `rooms` table.
+
+## Feedback and Tuhin
+If Supabase was already set up before this version, run `supabase/migrations/002_feedback.sql` once in **Supabase > SQL Editor**. It only adds the `feedback` table and index; it does not change rooms or bookings. New submissions are private and pending until you approve them in `/admin`.
+
+Tuhin answers using the published website content, room descriptions, capacity and any room rates entered in the dashboard. It does not need another API key or external AI service. When a detail is not on the site, Tuhin says so and offers the WhatsApp handoff instead of inventing an answer.
 
 ## Login protection
 - After 5 failed sign-ins from one address, login is blocked for 15 minutes. This count is per server instance.

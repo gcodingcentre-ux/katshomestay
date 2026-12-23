@@ -21,8 +21,8 @@ function getRoute(req) {
 export default async function handler(req, res) {
   if (!allow(req, res, ['GET', 'HEAD'])) return;
   try {
-    const { content, rooms } = await publicData();
-    const html = renderPage(content, rooms, getRoute(req));
+    const { content, rooms, feedback } = await publicData();
+    const html = renderPage(content, rooms, getRoute(req), feedback);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).send(html);

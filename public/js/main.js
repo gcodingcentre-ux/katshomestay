@@ -23,6 +23,45 @@
     });
   }
 
+  // A branded booking orb follows the pointer across the home hero on desktop.
+  const hero = $('.home-hero'), heroCursor = $('#heroBookCursor');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (hero && heroCursor && finePointer && !reducedMotion) {
+    hero.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || event.target.closest('a, button')) {
+        heroCursor.classList.remove('visible');
+        return;
+      }
+      const rect = hero.getBoundingClientRect();
+      heroCursor.style.setProperty('--cursor-x', `${event.clientX - rect.left}px`);
+      heroCursor.style.setProperty('--cursor-y', `${event.clientY - rect.top}px`);
+      heroCursor.classList.add('visible');
+    });
+    hero.addEventListener('pointerleave', () => heroCursor.classList.remove('visible'));
+    hero.addEventListener('click', (event) => {
+      if (event.target.closest('a, button')) return;
+      $('#book')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  // Fine pointer devices get a restrained perspective tilt on room cards.
+  if (finePointer && !reducedMotion) {
+    document.querySelectorAll('[data-tilt]').forEach((card) => {
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        card.classList.add('tilt-active');
+        card.style.transform = `perspective(1000px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-3px)`;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.classList.remove('tilt-active');
+        card.style.transform = '';
+      });
+    });
+  }
+
   // Room cards take guests straight to the booking planner with that room selected.
   const roomSelect = $('select[name="room"]');
   const guestSelect = $('select[name="guests"]');
@@ -82,6 +121,109 @@
   lightbox?.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft') showImage(imageIndex - 1);
     if (event.key === 'ArrowRight') showImage(imageIndex + 1);
+  });
+
+  // Feedback is held for admin moderation before any review is displayed publicly.
+  const feedbackForm = $('#feedbackForm');
+  if (feedbackForm) {
+    const ratingField = feedbackForm.elements.namedItem('rating');
+    const feedbackStatus = $('#feedbackStatus');
+    feedbackForm.querySelectorAll('[data-rating]').forEach((button) => {
+      button.addEventListener('click', () => {
+        ratingField.value = button.dataset.rating;
+        feedbackForm.querySelectorAll('[data-rating]').forEach((star) => {
+          const selected = Number(star.dataset.rating) <= Number(ratingField.value);
+          star.classList.toggle('selected', selected);
+          star.setAttribute('aria-checked', String(star === button));
+        });
+      });
+    });
+    feedbackForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(feedbackForm);
+      const name = String(data.get('name') || '').trim();
+      const experience = String(data.get('experience') || '').trim();
+      if (name.length < 2 || experience.length < 15) {
+        feedbackStatus.textContent = 'Please add your name and at least 15 characters about your experience.';
+        return;
+      }
+      const submit = feedbackForm.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      feedbackStatus.textContent = 'Sending your feedback…';
+      try {
+        const response = await fetch('/api/feedback', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, rating: Number(ratingField.value), experience }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Your feedback could not be sent. Please try again.');
+        feedbackForm.reset();
+        ratingField.value = '5';
+        feedbackForm.querySelectorAll('[data-rating]').forEach((star) => {
+          const selected = Number(star.dataset.rating) <= 5;
+          star.classList.toggle('selected', selected);
+          star.setAttribute('aria-checked', String(star.dataset.rating) === '5');
+        });
+        feedbackStatus.textContent = cfg.feedbackSuccess || result.message || 'Thank you. Your feedback has been sent to our hosts for review.';
+      } catch (error) {
+        feedbackStatus.textContent = error.message || 'Your feedback could not be sent. Please try again.';
+      } finally { submit.disabled = false; }
+    });
+  }
+
+  // Tuhin answers from published website content and room details, then offers a booking handoff.
+  const tuhinLaunch = $('#tuhinLaunch'), tuhinPanel = $('#tuhinPanel');
+  const tuhinClose = $('#tuhinClose'), tuhinForm = $('#tuhinForm');
+  const tuhinMessages = $('#tuhinMessages'), tuhinInput = $('#tuhinInput');
+  const tuhinLink = $('.tuhin-booking-link');
+  const addTuhinMessage = (text, who = 'bot', pending = false) => {
+    const item = document.createElement('p');
+    item.className = `tuhin-message ${who}${pending ? ' pending' : ''}`;
+    item.textContent = text;
+    tuhinMessages?.append(item);
+    if (tuhinMessages) tuhinMessages.scrollTop = tuhinMessages.scrollHeight;
+    return item;
+  };
+  const setTuhinOpen = (open) => {
+    if (!tuhinPanel || !tuhinLaunch) return;
+    tuhinPanel.hidden = !open;
+    tuhinLaunch.setAttribute('aria-expanded', String(open));
+    if (open) tuhinInput?.focus({ preventScroll: true });
+  };
+  tuhinLaunch?.addEventListener('click', () => setTuhinOpen(tuhinPanel?.hidden));
+  tuhinClose?.addEventListener('click', () => { setTuhinOpen(false); tuhinLaunch?.focus(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && tuhinPanel && !tuhinPanel.hidden) setTuhinOpen(false); });
+  tuhinForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = tuhinInput.value.trim();
+    if (!message) return;
+    addTuhinMessage(message, 'user');
+    tuhinInput.value = '';
+    const pending = addTuhinMessage('Let me check that for you…', 'bot', true);
+    const send = tuhinForm.querySelector('button[type="submit"]');
+    send.disabled = true;
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'I couldn’t reach the website information just now.');
+      pending.textContent = result.text;
+      pending.classList.remove('pending');
+      if (tuhinLink && result.action === 'whatsapp') {
+        tuhinLink.href = '/api/go?to=whatsapp';
+        tuhinLink.textContent = 'Ask our hosts on WhatsApp ↗';
+        tuhinLink.target = '_blank'; tuhinLink.rel = 'noopener';
+      } else if (tuhinLink) {
+        tuhinLink.href = '/rooms#book';
+        tuhinLink.textContent = 'Plan your stay →';
+        tuhinLink.removeAttribute('target'); tuhinLink.removeAttribute('rel');
+      }
+      if (tuhinMessages) tuhinMessages.scrollTop = tuhinMessages.scrollHeight;
+    } catch (error) {
+      pending.textContent = error.message || 'I couldn’t reach the website information just now.';
+      pending.classList.remove('pending');
+    } finally { send.disabled = false; tuhinInput?.focus({ preventScroll: true }); }
   });
 
   // Two-step booking: first check dates in Supabase, then collect guest details and save the request.

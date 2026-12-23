@@ -26,6 +26,7 @@ const SECTIONS = {
   pages: ['Sub-page headings', [['aboutSubtitle', 'About small heading'], ['aboutLead', 'About intro text', 'area'], ['roomsSubtitle', 'Rooms small heading'], ['roomsLead', 'Rooms intro text', 'area'], ['gallerySubtitle', 'Gallery small heading'], ['galleryLead', 'Gallery intro text', 'area'], ['experiencesSubtitle', 'Experiences small heading'], ['experiencesLead', 'Experiences intro text', 'area'], ['contactSubtitle', 'Contact small heading'], ['contactLead', 'Contact intro text', 'area']]],
   concierge: ['Concierge and stay notes', [['badge', 'Concierge badge on room cards'], ['note', 'Concierge note in footer', 'area'], ['policiesHeading', 'Stay notes heading'], ['policyLabel1', 'Stay note 1 heading'], ['policy1', 'Stay note 1'], ['policyLabel2', 'Stay note 2 heading'], ['policy2', 'Stay note 2'], ['policyLabel3', 'Stay note 3 heading'], ['policy3', 'Stay note 3']]],
   footer: ['Footer and contact details', [['about', 'About line', 'area'], ['exploreHeading', 'Links heading'], ['contactHeading', 'Contact heading'], ['address', 'Address', 'area'], ['phone', 'Phone'], ['email', 'Email'], ['copyright', 'Copyright line']]],
+  feedback: ['Guest feedback panel', [['heading', 'Panel heading'], ['intro', 'Panel introduction', 'area'], ['formHeading', 'Form heading'], ['nameLabel', 'Name field label'], ['experienceLabel', 'Experience field label'], ['submitButton', 'Submit button'], ['successMessage', 'After-submit message', 'area'], ['emptyMessage', 'Message when there are no approved reviews', 'area']]],
 };
 const LISTS = {
   gallery: { add: 'Add photo', blank: { src: '', alt: '', wide: false }, fields: [['src', 'Photo', 'img'], ['alt', 'Photo description', 'text'], ['wide', 'Full width', 'check']] },
@@ -144,6 +145,8 @@ document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('[data-view]').forEach((t) => t.setAttribute('aria-pressed', t === b));
   $('#bookingsView').classList.toggle('hidden', b.dataset.view !== 'bookings');
   $('#editor').classList.toggle('hidden', b.dataset.view !== 'content');
+  $('#feedbackView').classList.toggle('hidden', b.dataset.view !== 'feedback');
   if (b.dataset.view === 'content' && !content) load();
+  if (b.dataset.view === 'feedback') window.loadFeedback?.();
 }));
 })();
