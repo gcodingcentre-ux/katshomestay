@@ -43,10 +43,20 @@ create table if not exists public.feedback (
 );
 create index if not exists feedback_public_idx on public.feedback (status, created_at desc);
 
+-- Admin password overrides are stored as salted scrypt hashes, never as plain text.
+create table if not exists public.admin_credentials (
+  id smallint primary key check (id = 1),
+  username text not null,
+  password_salt text not null,
+  password_hash text not null,
+  updated_at timestamptz not null default now()
+);
+
 -- Lock the tables: only the server (service role key) can read or write.
 alter table public.rooms enable row level security;
 alter table public.bookings enable row level security;
 alter table public.feedback enable row level security;
+alter table public.admin_credentials enable row level security;
 
 insert into public.rooms (slug, name, description, capacity, image_url, sort_order) values
  ('mountain-view-room','Mountain View Room','A double bed by a wide window facing the ridge, with attached bathroom.',2,'/images/room-mountain-view.jpg',1),

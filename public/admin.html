@@ -11,7 +11,9 @@ button{background:#47752f;color:#fff;border:0;cursor:pointer}button.x{background
 .pending{color:#b36b00}.confirmed{color:#2f7a2f}.cancelled{color:#a33a1f}#err{color:#a33a1f;min-height:1.2em}#loginErr{color:#a33a1f;min-height:1.2em;margin:.4rem 0 0}
 .muted{color:#5a6a58;font-size:.85rem}.hidden{display:none !important}
 .tabs [aria-pressed=false]{background:transparent;color:#294e2c;border:1px solid #294e2c}
-#loginPanel input,#editor input:not([type=file]):not([type=checkbox]),#editor textarea{font:inherit;padding:.5rem .8rem;border:1px solid #a9c288;border-radius:10px;width:100%;box-sizing:border-box}
+#loginPanel input,#editor input:not([type=file]):not([type=checkbox]),#editor textarea,#editor select,#passwordForm input:not([type=checkbox]){font:inherit;padding:.5rem .8rem;border:1px solid #a9c288;border-radius:10px;width:100%;box-sizing:border-box}
+.password-entry{position:relative}.password-entry input{padding-right:3.2rem!important}.password-toggle{position:absolute;top:50%;right:.3rem;display:grid;width:40px;height:36px;min-height:36px;place-items:center;padding:.35rem;border:0;border-radius:8px;background:transparent;color:#294e2c;transform:translateY(-50%)}.password-toggle:hover{background:#eef4e1}.password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#passwordForm{max-width:520px}#passwordMsg{min-height:1.2em}#passwordMsg.bad{color:#a33a1f}#passwordMsg.good{color:#2f7a2f}
 #editor input[type=file]{border:0;padding:0;border-radius:0;max-width:100%}#editor input[type=checkbox]{align-self:flex-start}
 details{background:#fff;border-radius:12px;padding:.8rem 1rem;margin-bottom:.6rem}summary{font-weight:600;cursor:pointer}details>:not(summary){margin-top:.8rem}
 fieldset{border:1px solid #e3ead8;border-radius:10px;margin:0 0 .8rem;min-width:0}.thumb{max-width:220px;max-height:140px;object-fit:contain;align-self:flex-start;background:#e3ead8;border-radius:8px}
@@ -40,10 +42,10 @@ fieldset{border:1px solid #e3ead8;border-radius:10px;margin:0 0 .8rem;min-width:
   <section id="loginPanel" class="card">
     <h2>Admin sign in</h2>
     <div class="field"><label for="username">Username</label><input id="username" autocomplete="username" placeholder="Admin username"></div>
-    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+    <div class="field"><label for="password">Password</label><div class="password-entry"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button class="password-toggle" type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></button></div></div>
     <button id="loginBtn" type="button">Sign in</button>
     <p id="loginErr" role="alert"></p>
-    <p class="muted">Use the admin username and password set in Vercel.</p>
+    <p class="muted">Welcome back. Sign in to manage your stay.</p>
   </section>
 
   <section id="app" class="hidden">
@@ -51,6 +53,7 @@ fieldset{border:1px solid #e3ead8;border-radius:10px;margin:0 0 .8rem;min-width:
       <button type="button" data-view="bookings" aria-pressed="true">Bookings</button>
       <button type="button" data-view="content" aria-pressed="false">Website content</button>
       <button type="button" data-view="feedback" aria-pressed="false">Guest feedback</button>
+      <button type="button" data-view="password" aria-pressed="false">Change password</button>
     </div>
     <div id="bookingsView">
     <div class="bar">
@@ -77,6 +80,16 @@ fieldset{border:1px solid #e3ead8;border-radius:10px;margin:0 0 .8rem;min-width:
       <div class="bar"><h2 id="feedbackAdminHeading">Guest feedback</h2><button id="feedbackRefresh" type="button" class="ghost">Refresh</button></div>
       <p id="feedbackErr" role="alert"></p>
       <div id="feedbackRows" aria-live="polite"></div>
+    </section>
+    <section id="passwordView" class="hidden" aria-labelledby="passwordHeading">
+      <form id="passwordForm" class="card" novalidate>
+        <h2 id="passwordHeading">Change your password</h2>
+        <div class="field"><label for="currentPassword">Current password</label><div class="password-entry"><input id="currentPassword" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password="currentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></button></div></div>
+        <div class="field"><label for="newPassword">New password</label><div class="password-entry"><input id="newPassword" type="password" autocomplete="new-password" minlength="10" required><button class="password-toggle" type="button" data-toggle-password="newPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></button></div><small class="muted">Use at least 10 characters.</small></div>
+        <div class="field"><label for="confirmPassword">Confirm new password</label><div class="password-entry"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" required><button class="password-toggle" type="button" data-toggle-password="confirmPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></button></div></div>
+        <button id="passwordSave" type="submit">Update password</button>
+        <p id="passwordMsg" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </section>
 </main>
@@ -119,6 +132,7 @@ async function login(){
 
 $('#loginBtn').onclick=login;
 $('#password').onkeydown=e=>{ if(e.key==='Enter') login(); };
+document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const input=document.getElementById(button.dataset.togglePassword);const show=input.type==='password';input.type=show?'text':'password';button.setAttribute('aria-label',show?'Hide password':'Show password');button.setAttribute('aria-pressed',String(show));});
 $('#load').onclick=load; $('#status').onchange=load;
 $('#logout').onclick=()=>{ setToken(''); $('#rows').innerHTML=''; showApp(false); };
 $('#rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await call('/api/admin/bookings',{method:'PATCH',body:JSON.stringify({id:b.dataset.id,status:b.dataset.s})});load()}catch(x){$('#err').textContent=x.message}};
@@ -134,6 +148,8 @@ async function loadFeedback(){
 window.loadFeedback=loadFeedback;
 $('#feedbackRefresh').onclick=loadFeedback;
 $('#feedbackRows').onclick=async e=>{const b=e.target.closest('[data-feedback-id]');if(!b)return;b.disabled=true;try{await call('/api/admin/feedback',{method:'PATCH',body:JSON.stringify({id:b.dataset.feedbackId,status:b.dataset.feedbackStatus})});await loadFeedback()}catch(x){$('#feedbackErr').textContent=x.message;b.disabled=false}};
+
+$('#passwordForm').onsubmit=async e=>{e.preventDefault();if(!$('#passwordForm').reportValidity())return;const btn=$('#passwordSave'),msg=$('#passwordMsg');msg.textContent='';msg.className='';btn.disabled=true;btn.textContent='Updating…';try{const result=await call('/api/admin/password',{method:'PATCH',body:JSON.stringify({currentPassword:$('#currentPassword').value,newPassword:$('#newPassword').value,confirmation:$('#confirmPassword').value})});$('#passwordForm').reset();document.querySelectorAll('[data-toggle-password]').forEach(toggle=>{document.getElementById(toggle.dataset.togglePassword).type='password';toggle.setAttribute('aria-label','Show password');toggle.setAttribute('aria-pressed','false')});msg.textContent=result.message||'Your password has been changed.';msg.className='good'}catch(error){msg.textContent=error.message;msg.className='bad'}finally{btn.disabled=false;btn.textContent='Update password'}};
 
 if(token){ showApp(true); load(); }
 </script><script src="/js/image-compress.js"></script><script src="/js/editor.js"></script></body></html>

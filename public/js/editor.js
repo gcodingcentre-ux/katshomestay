@@ -23,13 +23,13 @@ const SECTIONS = {
   gallery: ['Gallery', [['heading', 'Heading'], ['previousButton', 'Previous photo button'], ['nextButton', 'Next photo button'], ['closeButton', 'Close photo button']]],
   day: ['A day with us', [['heading', 'Heading']]],
   reach: ['Getting here', [['heading', 'Heading'], ['question', 'Question']]],
-  pages: ['Sub-page headings', [['aboutSubtitle', 'About small heading'], ['aboutLead', 'About intro text', 'area'], ['roomsSubtitle', 'Rooms small heading'], ['roomsLead', 'Rooms intro text', 'area'], ['gallerySubtitle', 'Gallery small heading'], ['galleryLead', 'Gallery intro text', 'area'], ['experiencesSubtitle', 'Experiences small heading'], ['experiencesLead', 'Experiences intro text', 'area'], ['contactSubtitle', 'Contact small heading'], ['contactLead', 'Contact intro text', 'area']]],
+  pages: ['Page headings and layouts', [['aboutSubtitle', 'About small heading'], ['aboutLead', 'About intro text', 'area'], ['aboutLayout', 'About page layout', 'select', [['split', 'Classic split'], ['portrait', 'Portrait feature'], ['reverse', 'Image on right']]], ['roomsSubtitle', 'Rooms small heading'], ['roomsLead', 'Rooms intro text', 'area'], ['roomsLayout', 'Rooms layout', 'select', [['classic', 'Room cards'], ['featured', 'Featured room']]], ['gallerySubtitle', 'Gallery small heading'], ['galleryLead', 'Gallery intro text', 'area'], ['galleryLayout', 'Gallery layout', 'select', [['mosaic', 'Mosaic'], ['uniform', 'Even grid'], ['editorial', 'Editorial collage']]], ['experiencesSubtitle', 'Experiences small heading'], ['experiencesLead', 'Experiences intro text', 'area'], ['experiencesLayout', 'Experiences layout', 'select', [['timeline', 'Timeline'], ['cards', 'Experience cards']]], ['contactSubtitle', 'Contact small heading'], ['contactLead', 'Contact intro text', 'area'], ['contactLayout', 'Contact layout', 'select', [['concierge', 'Concierge split'], ['locations', 'Arrival cards']]]]],
   concierge: ['Concierge and stay notes', [['badge', 'Concierge badge on room cards'], ['note', 'Concierge note in footer', 'area'], ['policiesHeading', 'Stay notes heading'], ['policyLabel1', 'Stay note 1 heading'], ['policy1', 'Stay note 1'], ['policyLabel2', 'Stay note 2 heading'], ['policy2', 'Stay note 2'], ['policyLabel3', 'Stay note 3 heading'], ['policy3', 'Stay note 3']]],
   footer: ['Footer and contact details', [['about', 'About line', 'area'], ['exploreHeading', 'Links heading'], ['contactHeading', 'Contact heading'], ['address', 'Address', 'area'], ['phone', 'Phone'], ['email', 'Email'], ['copyright', 'Copyright line']]],
   feedback: ['Guest feedback panel', [['heading', 'Panel heading'], ['intro', 'Panel introduction', 'area'], ['formHeading', 'Form heading'], ['nameLabel', 'Name field label'], ['experienceLabel', 'Experience field label'], ['submitButton', 'Submit button'], ['successMessage', 'After-submit message', 'area'], ['emptyMessage', 'Message when there are no approved reviews', 'area']]],
 };
 const LISTS = {
-  hero: { add: 'Add hero slide', field: 'slides', preset: 'hero', blank: { src: '', alt: '' }, fields: [['src', 'Slide photo', 'img'], ['alt', 'Photo description', 'text']] },
+  hero: { property: 'slides', add: 'Add hero slide', preset: 'hero', blank: { src: '', alt: '' }, fields: [['src', 'Slide photo', 'img'], ['alt', 'Photo description', 'text']] },
   gallery: { add: 'Add photo', blank: { src: '', alt: '', wide: false }, fields: [['src', 'Photo', 'img'], ['alt', 'Photo description', 'text'], ['wide', 'Full width', 'check']] },
   day: { add: 'Add step', blank: { title: '', text: '' }, fields: [['title', 'Time of day', 'text'], ['text', 'What happens', 'area']] },
   reach: { add: 'Add arrival point', blank: { label: '', info: '' }, fields: [['label', 'Button', 'text'], ['info', 'Directions', 'area']] },
@@ -67,6 +67,14 @@ function control(label, value, kind, onChange, opts = {}) {
     const input = el('input', { id, type: 'checkbox', checked: !!value });
     input.onchange = () => changed(input.checked);
     wrap.append(input);
+  } else if (kind === 'select') {
+    const input = el('select', { id });
+    for (const option of opts.options || []) {
+      const [optionValue, optionLabel] = Array.isArray(option) ? option : [option, option];
+      input.append(el('option', { value: optionValue, textContent: optionLabel, selected: optionValue === value }));
+    }
+    input.onchange = () => changed(input.value);
+    wrap.append(input);
   } else {
     const input = el(kind === 'area' ? 'textarea' : 'input', { id, value: value ?? '', placeholder: opts.placeholder || '' });
     if (kind === 'number') Object.assign(input, { type: 'number', min: 0 });
@@ -95,9 +103,9 @@ const list = (spec, items) => { const holder = el('div'); renderList(spec, items
 
 function render() {
   const sections = Object.entries(SECTIONS).map(([key, [title, fields]]) => group(title,
-    ...fields.map(([k, label, kind = 'text']) => control(label, content[key][k], kind, (v) => (content[key][k] = v),
-      { preset: k === 'logo' ? 'logo' : key === 'hero' ? 'hero' : 'gallery' })),
-    ...(LISTS[key] ? [list(LISTS[key], content[key][LISTS[key].field || 'items'] || [])] : [])));
+    ...fields.map(([k, label, kind = 'text', options]) => control(label, content[key][k], kind, (v) => (content[key][k] = v),
+      { preset: k === 'logo' ? 'logo' : key === 'hero' ? 'hero' : 'gallery', options })),
+    ...(LISTS[key] ? [list(LISTS[key], content[key][LISTS[key].property || 'items'] || [])] : [])));
   sections.splice(2, 0, group('Rooms', list(ROOMS, rooms)));
   $('#edForm').replaceChildren(...sections);
 }
@@ -147,6 +155,7 @@ document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => {
   $('#bookingsView').classList.toggle('hidden', b.dataset.view !== 'bookings');
   $('#editor').classList.toggle('hidden', b.dataset.view !== 'content');
   $('#feedbackView').classList.toggle('hidden', b.dataset.view !== 'feedback');
+  $('#passwordView').classList.toggle('hidden', b.dataset.view !== 'password');
   if (b.dataset.view === 'content' && !content) load();
   if (b.dataset.view === 'feedback') window.loadFeedback?.();
 }));

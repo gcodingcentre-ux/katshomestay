@@ -1,7 +1,7 @@
-import { db } from '../../lib/supabase.js';
 import { allow, json, serverError } from '../../lib/http.js';
 import { signSession, getAdminCreds } from '../../lib/session.js';
 import { clientKey, takeAttempt, clearAttempts } from '../../lib/ratelimit.js';
+import { matchesPassword, readAdminCredential, savePasswordRecord } from '../../lib/admin-password.js';
 import { timingSafeEqual } from 'node:crypto';
 
 function safeEq(a, b) {
@@ -21,7 +21,7 @@ function readBody(req) {
   }
 }
 
-// The only login: ADMIN_USERNAME and ADMIN_PASSWORD from the Vercel environment variables.
+// The first sign-in uses the existing admin credentials; later sign-ins use the private saved hash.
 export default async function handler(req, res) {
   if (!allow(req, res, ['POST'])) return;
   try {
@@ -31,14 +31,9 @@ export default async function handler(req, res) {
       return json(res, 400, { error: 'Enter your username and password.' });
     }
     const { username, password } = body;
-    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
+    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password || password.length > 256) {
       return json(res, 400, { error: 'Enter your username and password.' });
     }
-    const creds = getAdminCreds();
-    if (!creds.username || !creds.password) {
-      return json(res, 500, { error: 'Set ADMIN_USERNAME and ADMIN_PASSWORD in the Vercel environment variables, then redeploy.' });
-    }
-
     // Count the attempt before checking it, so parallel guesses cannot slip past the limit.
     const client = clientKey(req);
     const wait = takeAttempt(client);
@@ -47,13 +42,23 @@ export default async function handler(req, res) {
       return json(res, 429, { error: `Too many sign-in attempts. Try again in ${Math.ceil(wait / 60)} minute(s).` });
     }
 
+    const creds = getAdminCreds();
+    const { available, record } = await readAdminCredential();
     const u = username.trim();
-    const okUser = safeEq(u, creds.username), okPass = safeEq(password, creds.password);
+    const expectedUser = record?.username || creds.username;
+    const okUser = !!expectedUser && safeEq(u, expectedUser);
+    const okPass = record ? await matchesPassword(password, record) : !!creds.password && safeEq(password, creds.password);
     if (!okUser || !okPass) return json(res, 401, { error: 'Wrong username or password.' });
     clearAttempts(client);
 
+    // Seed the protected database record after the first valid sign-in, enabling later password changes.
+    if (available && !record && creds.username && creds.password) {
+      try { await savePasswordRecord(creds.username, creds.password); }
+      catch (e) { console.error('Could not initialize the admin password record.', e); }
+    }
+
     const token = signSession(u);
-    if (!token) return json(res, 500, { error: 'ADMIN_PASSWORD must be at least 8 characters.' });
+    if (!token) return json(res, 500, { error: 'Sign-in is temporarily unavailable. Please contact the site administrator.' });
     json(res, 200, { token, username: u });
   } catch (e) { serverError(res, e); }
 }

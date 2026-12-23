@@ -32,6 +32,11 @@
     const dots = [...hero.querySelectorAll('[data-hero-to]')];
     const previous = $('[data-hero-prev]', hero), next = $('[data-hero-next]', hero);
     let activeSlide = 0, carouselTimer;
+    const setBackdrop = () => {
+      const source = slides[activeSlide]?.getAttribute('src');
+      if (!source) return;
+      try { hero.style.setProperty('--hero-backdrop', `url("${new URL(source, window.location.href).href}")`); } catch {}
+    };
     const showSlide = (index) => {
       activeSlide = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => {
@@ -39,6 +44,7 @@
         slide.setAttribute('aria-hidden', String(i !== activeSlide));
       });
       dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === activeSlide)));
+      setBackdrop();
     };
     const stopCarousel = () => { clearInterval(carouselTimer); carouselTimer = undefined; };
     const startCarousel = () => {
@@ -59,26 +65,61 @@
       const distance = (event.changedTouches[0]?.clientX || 0) - touchStartX;
       if (Math.abs(distance) > 55 && slides.length > 1) { showSlide(activeSlide + (distance < 0 ? 1 : -1)); startCarousel(); }
     }, { passive: true });
+    showSlide(0);
     startCarousel();
   }
 
-  // A branded booking orb follows the pointer across the home hero on desktop.
-  if (hero && heroCursor && finePointer) {
-    hero.addEventListener('pointermove', (event) => {
+  // The branded booking orb follows the pointer throughout every public page.
+  if (heroCursor && finePointer) {
+    document.body.classList.add('book-cursor-enabled');
+    const hideBookCursor = () => heroCursor.classList.remove('visible');
+    document.addEventListener('pointermove', (event) => {
       const target = event.target;
-      if (event.pointerType !== 'mouse' || (target instanceof Element && target.closest('a, button'))) {
-        heroCursor.classList.remove('visible');
-        return;
-      }
-      const rect = hero.getBoundingClientRect();
-      heroCursor.style.setProperty('--cursor-x', `${event.clientX - rect.left}px`);
-      heroCursor.style.setProperty('--cursor-y', `${event.clientY - rect.top}px`);
+      const interactive = target instanceof Element && target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"], .tuhin-panel, .lightbox');
+      if (event.pointerType !== 'mouse' || interactive) { hideBookCursor(); return; }
+      heroCursor.style.setProperty('--cursor-x', `${event.clientX}px`);
+      heroCursor.style.setProperty('--cursor-y', `${event.clientY}px`);
       heroCursor.classList.add('visible');
     });
-    hero.addEventListener('pointerleave', () => heroCursor.classList.remove('visible'));
-    hero.addEventListener('click', (event) => {
-      if (event.target.closest('a, button')) return;
+    document.addEventListener('pointerout', (event) => { if (!event.relatedTarget) hideBookCursor(); });
+    window.addEventListener('blur', hideBookCursor);
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"], .tuhin-panel, .lightbox')) return;
       $('#book')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  // Bring every property photo in with a soft 3D reveal on desktop and mobile.
+  const imageFrames = [...document.querySelectorAll('[data-image-tilt]')];
+  if (!reducedMotion && 'IntersectionObserver' in window) {
+    const imageReveal = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('image-in-view');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: .16 });
+    imageFrames.forEach((frame) => imageReveal.observe(frame));
+  } else imageFrames.forEach((frame) => frame.classList.add('image-in-view'));
+
+  // Every property photo also gets a restrained pointer controlled 3D lift on desktop.
+  if (finePointer && !reducedMotion) {
+    imageFrames.forEach((frame) => {
+      frame.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = frame.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) - .5;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) - .5;
+        frame.style.setProperty('--tilt-x', `${(-y * 3.4).toFixed(2)}deg`);
+        frame.style.setProperty('--tilt-y', `${(x * 4.2).toFixed(2)}deg`);
+        frame.classList.add('image-motion-active');
+      });
+      frame.addEventListener('pointerleave', () => {
+        frame.classList.remove('image-motion-active');
+        frame.style.removeProperty('--tilt-x');
+        frame.style.removeProperty('--tilt-y');
+      });
     });
   }
 
