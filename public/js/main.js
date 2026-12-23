@@ -32,11 +32,6 @@
     const dots = [...hero.querySelectorAll('[data-hero-to]')];
     const previous = $('[data-hero-prev]', hero), next = $('[data-hero-next]', hero);
     let activeSlide = 0, carouselTimer;
-    const setBackdrop = () => {
-      const source = slides[activeSlide]?.getAttribute('src');
-      if (!source) return;
-      try { hero.style.setProperty('--hero-backdrop', `url("${new URL(source, window.location.href).href}")`); } catch {}
-    };
     const showSlide = (index) => {
       activeSlide = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => {
@@ -44,7 +39,6 @@
         slide.setAttribute('aria-hidden', String(i !== activeSlide));
       });
       dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === activeSlide)));
-      setBackdrop();
     };
     const stopCarousel = () => { clearInterval(carouselTimer); carouselTimer = undefined; };
     const startCarousel = () => {
