@@ -69,14 +69,15 @@
     startCarousel();
   }
 
-  // The branded booking orb follows the pointer throughout every public page.
+  // The branded booking orb is active only inside each public page's hero.
   if (heroCursor && finePointer) {
     document.body.classList.add('book-cursor-enabled');
     const hideBookCursor = () => heroCursor.classList.remove('visible');
     document.addEventListener('pointermove', (event) => {
       const target = event.target;
+      const pageHero = target instanceof Element ? target.closest('.page-hero') : null;
       const interactive = target instanceof Element && target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"], .tuhin-panel, .lightbox');
-      if (event.pointerType !== 'mouse' || interactive) { hideBookCursor(); return; }
+      if (event.pointerType !== 'mouse' || !pageHero || interactive) { hideBookCursor(); return; }
       heroCursor.style.setProperty('--cursor-x', `${event.clientX}px`);
       heroCursor.style.setProperty('--cursor-y', `${event.clientY}px`);
       heroCursor.classList.add('visible');
@@ -85,7 +86,7 @@
     window.addEventListener('blur', hideBookCursor);
     document.addEventListener('click', (event) => {
       const target = event.target;
-      if (!(target instanceof Element) || target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"], .tuhin-panel, .lightbox')) return;
+      if (!(target instanceof Element) || !target.closest('.page-hero') || target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"], .tuhin-panel, .lightbox')) return;
       $('#book')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }
