@@ -23,6 +23,8 @@ const SECTIONS = {
   gallery: ['Gallery', [['heading', 'Heading']]],
   day: ['A day with us', [['heading', 'Heading']]],
   reach: ['Getting here', [['heading', 'Heading'], ['question', 'Question']]],
+  pages: ['Sub-page headings', [['roomsSubtitle', 'Rooms small heading'], ['roomsLead', 'Rooms intro text', 'area'], ['gallerySubtitle', 'Gallery small heading'], ['galleryLead', 'Gallery intro text', 'area'], ['experiencesSubtitle', 'Experiences small heading'], ['experiencesLead', 'Experiences intro text', 'area'], ['contactSubtitle', 'Contact small heading'], ['contactLead', 'Contact intro text', 'area']]],
+  concierge: ['Concierge and stay notes', [['badge', 'Concierge badge on room cards'], ['note', 'Concierge note in footer', 'area'], ['policiesHeading', 'Stay notes heading'], ['policy1', 'Stay note 1'], ['policy2', 'Stay note 2'], ['policy3', 'Stay note 3']]],
   footer: ['Footer and contact details', [['about', 'About line', 'area'], ['exploreHeading', 'Links heading'], ['contactHeading', 'Contact heading'], ['address', 'Address', 'area'], ['phone', 'Phone'], ['email', 'Email'], ['copyright', 'Copyright line']]],
 };
 const LISTS = {

@@ -1,80 +1,95 @@
-const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const api = async (url, opts) => {
-  const r = await fetch(url, opts);
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
-  return d;
-};
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const cfg = JSON.parse($('#katConfig')?.textContent || '{}');
+  const m = cfg.messages || JSON.parse($('#messages')?.textContent || '{}');
 
-/* Menu */
-const menu = $('#menu'), links = $('#links');
-const toggle = (o) => { links.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); };
-menu.onclick = () => toggle(!links.classList.contains('open'));
-links.onclick = () => toggle(false);
+  // Mobile nav
+  const menu = $('#menu'), links = $('#links');
+  if (menu && links) {
+    menu.onclick = () => {
+      const open = links.classList.toggle('open');
+      menu.setAttribute('aria-expanded', open);
+    };
+  }
 
-/* Getting-here tabs */
-const tabs = document.querySelectorAll('[data-info]');
-const show = (b) => { tabs.forEach((t) => t.setAttribute('aria-pressed', t === b)); $('#info').textContent = b.dataset.info; };
-tabs.forEach((t) => (t.onclick = () => show(t)));
-
-/* Booking form */
-const text = JSON.parse($('#messages').textContent);
-const form = $('#book'), msg = $('#msg'), f = form.elements;
-const setMsg = (html, cls = '') => { msg.className = 'wrap ' + cls; msg.innerHTML = html; };
-const today = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10); // today in India
-f.in.min = f.out.min = today;
-const validateDates = () => f.out.setCustomValidity(f.out.value && f.out.value <= f.in.value ? 'Choose a check-out date after check-in.' : '');
-
-let seq = 0;
-async function checkAvailability() {
-  validateDates();
-  if (!f.in.value || !f.out.value || f.out.value <= f.in.value) return;
-  const id = ++seq;
-  setMsg(esc(text.checking));
-  try {
-    const d = await api('/api/availability?' + new URLSearchParams({ room: f.room.value, check_in: f.in.value, check_out: f.out.value }));
-    if (id !== seq) return;
-    setMsg(esc(d.available ? text.available : text.unavailable), d.available ? 'ok' : 'bad');
-  } catch (e) { if (id === seq) setMsg(esc(e.message), 'bad'); }
-}
-f.room.onchange = f.in.onchange = f.out.onchange = checkAvailability;
-
-form.onsubmit = async (e) => {
-  e.preventDefault();
-  validateDates();
-  if (!form.reportValidity()) return;
-  const btn = $('.btn', form);
-  btn.disabled = true;
-  setMsg(esc(text.sending));
-  try {
-    const d = await api('/api/bookings', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: f.name.value, phone: f.phone.value, room: f.room.value, check_in: f.in.value, check_out: f.out.value, guests: Number(f.guests.value), website: f.website.value }),
+  // Room card quick-select
+  document.querySelectorAll('[data-room]').forEach((a) => {
+    a.addEventListener('click', () => {
+      const sel = $('select[name="room"]');
+      if (sel) sel.value = a.dataset.room;
     });
-    form.reset();
-    setMsg(`${esc(text.thanksBefore)} <strong>${esc(d.reference)}</strong> ${esc(text.thanksAfter)}` +
-      (d.whatsapp_url ? ` <a href="${esc(d.whatsapp_url)}" target="_blank" rel="noopener">${esc(text.whatsappLink)}</a>` : ''), 'ok');
-  } catch (err) { setMsg(esc(err.message), 'bad'); }
-  finally { btn.disabled = false; }
-};
+  });
 
-/* Room cards */
-const cards = $('.cards'), dots = $('.dots');
-const markDots = () => {
-  const max = cards.scrollWidth - cards.clientWidth, n = dots.children.length;
-  const i = max > 0 ? Math.round((cards.scrollLeft / max) * (n - 1)) : 0;
-  [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-};
-const renderDots = () => {
-  dots.innerHTML = [...cards.children].map((_, i) => `<button aria-label="Show room ${i + 1}"></button>`).join('');
-  markDots();
-};
-dots.onclick = (e) => {
-  const i = [...dots.children].indexOf(e.target);
-  if (i >= 0) cards.scrollTo({ left: ((cards.scrollWidth - cards.clientWidth) * i) / Math.max(dots.children.length - 1, 1), behavior: 'smooth' });
-};
-cards.onscroll = markDots;
-cards.onclick = (e) => { const a = e.target.closest('[data-room]'); if (a) f.room.value = a.dataset.room; };
+  // Getting here tabs
+  const info = $('#info');
+  document.querySelectorAll('.tabs button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('.tabs button').forEach((t) => t.setAttribute('aria-pressed', t === b));
+      if (info) info.textContent = b.dataset.info || '';
+    };
+  });
 
-renderDots();
+  // Lightbox gallery
+  const lb = $('#lightbox'), lbImg = $('#lbImg'), lbCap = $('#lbCap'), lbClose = $('#lbClose');
+  document.querySelectorAll('.gallery figure').forEach((fig) => {
+    const open = () => {
+      const img = fig.querySelector('img');
+      if (!img || !lb) return;
+      lbImg.src = img.src;
+      lbImg.alt = img.alt || '';
+      lbCap.textContent = img.alt || '';
+      lb.showModal();
+    };
+    fig.onclick = open;
+    fig.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  });
+  if (lbClose && lb) lbClose.onclick = () => lb.close();
+  if (lb) lb.onclick = (e) => { if (e.target === lb) lb.close(); };
+
+  // Booking form with WhatsApp handoff
+  const form = $('#book'), msg = $('#msg');
+  if (!form || !msg) return;
+
+  const setMsg = (html, cls = '') => { msg.className = 'wrap ' + cls; msg.innerHTML = html; };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    if (fd.get('website')) return;
+    const roomSlug = fd.get('room');
+    const roomName = form.querySelector(`option[value="${roomSlug}"]`)?.textContent || roomSlug;
+    const checkIn = fd.get('in');
+    const checkOut = fd.get('out');
+    const guests = fd.get('guests');
+    const name = fd.get('name');
+    const phone = fd.get('phone');
+
+    setMsg(m.checking || 'Checking availability…');
+    try {
+      const avRes = await fetch(`/api/availability?room=${encodeURIComponent(roomSlug)}&check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}`);
+      const av = await avRes.json().catch(() => ({}));
+      if (avRes.ok && av.available === false) {
+        return setMsg(m.unavailable || 'Sorry, this room is booked for those dates.', 'bad');
+      }
+
+      setMsg(m.sending || 'Sending your request…');
+      const bkRes = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, room: roomSlug, check_in: checkIn, check_out: checkOut, guests })
+      });
+      const bk = await bkRes.json().catch(() => ({}));
+      if (!bkRes.ok) throw new Error(bk.error || 'Booking request failed.');
+
+      const ref = String(bk.reference || bk.id || bk.ref || '').slice(0, 8).toUpperCase();
+      const summary = `Hello ${cfg.siteName || 'Kat Homestays'},%0ARequest Ref: ${ref || 'NEW'}%0AGuest: ${encodeURIComponent(name)}%0APhone: ${encodeURIComponent(phone)}%0ARoom: ${encodeURIComponent(roomName)}%0ADates: ${checkIn} to ${checkOut}%0AGuests: ${guests}`;
+      const waUrl = bk.whatsapp_url || (cfg.whatsapp
+        ? `https://wa.me/${cfg.whatsapp}?text=${summary}`
+        : '/api/go?to=whatsapp');
+
+      setMsg(`${m.thanksBefore || 'Thank you! Request'} <strong>${ref}</strong> ${m.thanksAfter || 'received.'} <a href="${waUrl}" target="_blank" rel="noopener">${m.whatsappLink || 'Message us on WhatsApp'}</a>`, 'ok');
+    } catch (err) {
+      setMsg(err.message || 'Could not submit request.', 'bad');
+    }
+  });
+})();
