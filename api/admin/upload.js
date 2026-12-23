@@ -24,5 +24,5 @@ export default async function handler(req, res) {
     const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: type[1], cacheControl: '31536000' });
     if (error) throw error;
     json(res, 201, { url: db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl });
-  } catch (e) { serverError(res, e); }
+  } catch (e) { serverError(res, e, true); }
 }

@@ -27,6 +27,6 @@ export default async function handler(req, res) {
     if (error) throw error;
     if (!data) return json(res, 404, { error: 'Booking not found.' });
     json(res, 200, { booking: data });
-  } catch (e) { serverError(res, e); }
+  } catch (e) { serverError(res, e, true); }
 }
 

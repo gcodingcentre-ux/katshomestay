@@ -58,5 +58,5 @@ export default async function handler(req, res) {
     await saveRooms(r.rooms);
     await writeContent(c.content);
     json(res, 200, { content: c.content, rooms: await readRooms() });
-  } catch (e) { serverError(res, e); }
+  } catch (e) { serverError(res, e, true); }
 }
