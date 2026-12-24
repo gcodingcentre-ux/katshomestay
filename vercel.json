@@ -1,8 +1,10 @@
 {
   "outputDirectory": "public",
-  "cleanUrls": true,
+  "cleanUrls": false,
   "rewrites": [
     { "source": "/", "destination": "/api/page?route=/" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/rooms", "destination": "/api/page?route=/rooms" },
     { "source": "/about", "destination": "/api/page?route=/about" },
     { "source": "/gallery", "destination": "/api/page?route=/gallery" },
@@ -24,7 +26,17 @@
     },
     {
       "source": "/admin",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/admin.html",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
     }
   ]
 }
